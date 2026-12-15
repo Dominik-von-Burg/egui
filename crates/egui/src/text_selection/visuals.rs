@@ -96,6 +96,12 @@ pub fn paint_text_selection(
 pub fn paint_cursor_end(painter: &Painter, visuals: &Visuals, cursor_rect: Rect) {
     let stroke = visuals.text_cursor.stroke;
 
+    let cursor_rect = match visuals.text_cursor.height {
+        Some(height) if height.is_finite() && height > 0.0 => {
+            Rect::from_center_size(cursor_rect.center(), vec2(cursor_rect.width(), height))
+        }
+        _ => cursor_rect,
+    };
     let top = cursor_rect.center_top();
     let bottom = cursor_rect.center_bottom();
 
@@ -142,5 +148,41 @@ pub fn paint_text_cursor(
         ui.ctx().request_repaint_after_secs(wake_in);
     } else {
         paint_cursor_end(painter, ui.visuals(), primary_cursor_rect);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Context, Shape};
+
+    #[test]
+    fn cursor_height_preserves_default_and_centers_override() {
+        let ctx = Context::default();
+        let rect = Rect::from_min_max(pos2(10.0, 20.0), pos2(13.0, 43.0));
+
+        let output = ctx.run(Default::default(), |ctx| {
+            let painter = ctx.debug_painter();
+            let mut visuals = Visuals::default();
+            paint_cursor_end(&painter, &visuals, rect);
+            visuals.text_cursor.height = Some(16.0);
+            paint_cursor_end(&painter, &visuals, rect);
+        });
+
+        let segments: Vec<_> = output
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                Shape::LineSegment { points, .. } => Some(*points),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            segments,
+            [
+                [rect.center_top(), rect.center_bottom()],
+                [pos2(11.5, 23.5), pos2(11.5, 39.5)],
+            ]
+        );
     }
 }

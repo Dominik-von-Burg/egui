@@ -832,6 +832,11 @@ pub struct TextCursorStyle {
     /// The color and width of the text cursor
     pub stroke: Stroke,
 
+    /// Height of the painted text cursor in points, centered on the cursor rectangle.
+    ///
+    /// Use a positive, finite value. By default, the cursor spans its full rectangle.
+    pub height: Option<f32>,
+
     /// Show where the text cursor would be if you clicked?
     pub preview: bool,
 
@@ -849,6 +854,7 @@ impl Default for TextCursorStyle {
     fn default() -> Self {
         Self {
             stroke: Stroke::new(2.0, Color32::from_rgb(192, 222, 255)), // Dark mode
+            height: None,
             preview: false,
             blink: true,
             on_duration: 0.5,
@@ -2147,6 +2153,7 @@ impl TextCursorStyle {
     fn ui(&mut self, ui: &mut Ui) {
         let Self {
             stroke,
+            height: _,
             preview,
             blink,
             on_duration,
